@@ -1,0 +1,38 @@
+window:
+  options:
+    method: Method
+    auto_translators: Auto Translators
+    api_key: API key
+    region: Region
+    azure:
+      setup: Create a Translator resource in the Azure portal, which requires an Azure subscription with billing enabled, then copy one of its keys. Enter the resource region if your resource uses one.
+      link: Open Azure Translator resource
+    test:
+      button: Test
+      hint: The test sends a short sample translation request, which may use your provider quota or incur charges.
+      action: Testing the translation provider…
+dialog:
+  test:
+message:
+  test:
+    succeeded: The provider translated the sample successfully.
+    missing_key: Enter an API key to test this provider.
+    rejected: The provider rejected the request. Check the API key, account permissions, and region if required.
+    quota: The provider reported a usage or rate limit. Check your quota or try again later.
+    network: Could not reach the provider. Check your network connection and try again.
+    timeout: The test timed out. Check your connection or try again later.
+    failed: The provider did not return a usable translation. Check its configuration and service status, then try again.
+
+exceptions:
+  sky_cd:
+    plugin:
+      auto_translation:
+        microsoft:
+          exceptions:
+            translation_empty_result_exception: "The translation service returned an empty result."
+            translation_missing_api_key_exception: "Enter an API key for the selected provider in Options → Auto Translators."
+            translation_service_failure_exception: "The translation service request did not complete successfully."
+            translation_timeout_exception: "The translation service did not respond within the time limit."
+            translation_unexpected_result_count_exception: "The translation service returned an unexpected number of results."
+            translation_unsupported_target_language_exception: "The selected translation service does not support the target language."
+            translation_value_size_limit_exception: "A value exceeds the selected translation service’s request limit."
