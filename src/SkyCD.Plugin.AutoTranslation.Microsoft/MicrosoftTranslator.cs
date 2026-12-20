@@ -10,23 +10,36 @@ using SkyCD.Plugin.AutoTranslation.Microsoft.Translation;
 using SkyCD.Resource.Icons.Lobe;
 using SkyCD.SDK.Capabilities.AutoTranslation;
 using SkyCD.SDK.Capabilities.Configuration;
+using SkyCD.SDK.Collections;
+using SkyCD.Plugin.AutoTranslation.Microsoft.Models;
 
 namespace SkyCD.Plugin.AutoTranslation.Microsoft;
 
 internal sealed class MicrosoftTranslator : IAutomaticTranslatorCapability, IPluginConfigurationCapability,
-    IPluginSettingsConsumer
+    IDisposable
 {
     private readonly ITranslationService translations;
     private readonly TranslationSettingsEditor editor;
+    private readonly IPluginSettingsCollection<TranslationSettings, string> storedSettings;
     private readonly TranslationClient client = new();
     private volatile IReadOnlyDictionary<string, string?> settings =
         new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
-    public MicrosoftTranslator(ITranslationService translations)
+    public MicrosoftTranslator(ITranslationService translations, IPluginDatabaseService database, IUserInterfaceService? userInterface = null)
     {
         this.translations = translations;
         translations.RegisterCatalog(TranslationSettingsText.Catalogs);
         editor = new TranslationSettingsEditor(translations.Get);
+        storedSettings = database.GetSettingsCollection<TranslationSettings, string>();
+        OnSettingsChanged(this, storedSettings.Get());
+        storedSettings.Changed += OnSettingsChanged;
+        const string groupKey = "window.options.auto_translators";
+        var group = translations.Get(groupKey);
+        ConfigurationPages = new Dictionary<string, IPluginConfigurationPage>
+        {
+            ["auto-translator"] = new TranslationOptionsPage(Name, group == groupKey ? "Auto Translators" : group,
+                editor, storedSettings, userInterface)
+        };
         Icon = LoadIcon("microsoft");
         Methods = TranslationBackend.All.Select(backend => new AutomaticTranslationMethod(backend.Id, backend.Name)).ToArray();
     }
@@ -35,8 +48,9 @@ internal sealed class MicrosoftTranslator : IAutomaticTranslatorCapability, IPlu
     public byte[] Icon { get; }
     public IReadOnlyList<AutomaticTranslationMethod> Methods { get; }
 
-    public void ApplySettings(IReadOnlyDictionary<string, string?> settings) =>
-        this.settings = new Dictionary<string, string?>(settings, StringComparer.OrdinalIgnoreCase);
+    private void OnSettingsChanged(object? sender, TranslationSettings value) => settings = value.ToDictionary();
+
+    public void Dispose() => storedSettings.Changed -= OnSettingsChanged;
 
     public IReadOnlyList<string> ConfiguredMethodIds
     {
@@ -49,19 +63,7 @@ internal sealed class MicrosoftTranslator : IAutomaticTranslatorCapability, IPlu
         }
     }
 
-    public IReadOnlyList<PluginConfigurationDescriptor> Configurations
-    {
-        get
-        {
-            const string groupKey = "window.options.auto_translators";
-            var group = translations.Get(groupKey);
-            return [new("auto-translator", Name, group == groupKey ? "Auto Translators" : group)];
-        }
-    }
-
-    public Task<PluginConfigurationPage> CreatePageAsync(PluginConfigurationRequest request,
-        CancellationToken cancellationToken = default) =>
-        editor.CreatePageAsync(request.CurrentSettings, cancellationToken);
+    public IReadOnlyDictionary<string, IPluginConfigurationPage> ConfigurationPages { get; }
 
     public async Task<string> TranslateAsync(string methodId, string text, string? langFrom, string langTo,
         CancellationToken cancellationToken = default)
