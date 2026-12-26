@@ -3,7 +3,6 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using IconPacks.Avalonia;
 using SkyCD.Plugin.AutoTranslation.Microsoft.Configuration;
-using SkyCD.UI.Icons;
 
 namespace SkyCD.Plugin.AutoTranslation.Microsoft.Views;
 
